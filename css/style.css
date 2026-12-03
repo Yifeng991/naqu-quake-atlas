@@ -1,0 +1,145 @@
+:root {
+  --panel-w: 380px;
+  --ink: #1f2328;
+  --ink-2: #4b5160;
+  --ink-3: #7a8090;
+  --line: #e3e1db;
+  --paper: #fbfaf7;
+  --card: #ffffff;
+  --accent: #b2182b;   /* 震中 / 当前半径 */
+  --navy: #1d3557;     /* 半径内居民点 */
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #dedcd6; color: var(--ink); font-family: var(--font); }
+body { overflow: hidden; }
+
+#map { position: absolute; inset: 0 0 0 var(--panel-w); }
+
+.loading {
+  position: absolute; left: calc(var(--panel-w) + 16px); top: 16px; z-index: 5;
+  background: rgba(255, 255, 255, .92); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 12px; font-size: 13px; color: var(--ink-2);
+}
+.loading.hidden { display: none; }
+.loading.error { color: var(--accent); }
+
+/* 仅移动端显示的地图标题 */
+.map-title { display: none; }
+
+/* ------------------------------------------------------------------ 面板 */
+.panel {
+  position: absolute; top: 0; left: 0; bottom: 0; width: var(--panel-w); z-index: 3;
+  overflow-y: auto; background: var(--paper); border-right: 1px solid var(--line);
+  padding: 20px 20px 28px;
+}
+.drawer-toggle { display: none; }
+
+.panel-header { margin-bottom: 14px; }
+.eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
+h1 { margin: 0; font-size: 22px; line-height: 1.32; font-weight: 700; }
+.subtitle { margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+
+.block { margin-top: 16px; }
+.block h2 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.block h2 small { font-weight: 400; color: var(--ink-3); font-size: 12px; }
+.block p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+
+.radius-head { display: flex; align-items: baseline; justify-content: space-between; }
+.radius-head h2 { margin: 0; }
+#radiusOut { font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; margin: 10px 0 6px; accent-color: var(--accent); }
+
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.presets button, .chips button {
+  font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: #f4f3ef; color: var(--ink-2);
+}
+.presets button.on, .chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 14px 0 8px; }
+.stats div { border-left: 3px solid var(--line); padding-left: 8px; }
+.stats dt { font-size: 12px; color: var(--ink-3); }
+.stats dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats dd small { font-size: 12px; font-weight: 400; color: var(--ink-3); margin-left: 2px; }
+.hint { font-size: 11.5px !important; color: var(--ink-3) !important; line-height: 1.6 !important; }
+
+.chart svg { width: 100%; height: auto; display: block; touch-action: none; cursor: crosshair; }
+.chart .axis text { font-size: 10px; fill: var(--ink-3); }
+.chart .axis line, .chart .grid line { stroke: #ebe9e3; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+.chart-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--ink-3); }
+tr.in td { background: #fbeff0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.legend { list-style: none; margin: 0; padding: 0; }
+.legend > li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.legend > li:last-child { border-bottom: 0; }
+.legend label { display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; flex: 1; }
+.legend input { margin: 0; accent-color: var(--ink); }
+.legend .sym { flex: 0 0 26px; display: flex; justify-content: center; }
+.legend .sub { display: block; font-size: 11.5px; color: var(--ink-3); }
+.ramp { display: flex; margin-top: 6px; }
+.ramp span { flex: 1; height: 10px; }
+.ramp-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.sources ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.7; color: var(--ink-2); }
+.sources .note { margin-top: 8px; font-size: 11.5px; color: var(--ink-3); }
+.sources .credit { margin-top: 8px; font-size: 12px; }
+a { color: #2c5d8a; }
+
+/* ------------------------------------------------------------------ 地图内元素 */
+.ring-label {
+  font: 600 11px/1 var(--font); color: #3d3d3d; background: rgba(255, 255, 255, .78);
+  padding: 2px 4px; border-radius: 3px; pointer-events: none; white-space: nowrap;
+}
+.ring-label.dyn { color: #fff; background: var(--accent); }
+.epi-marker { width: 30px; height: 30px; cursor: pointer; }
+.epi-marker svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+
+.maplibregl-popup-content { font-family: var(--font); font-size: 12.5px; padding: 10px 12px; border-radius: 6px; }
+.pop h3 { margin: 0 0 6px; font-size: 13.5px; }
+.pop table { font-size: 12px; }
+.pop td { border: 0; padding: 2px 6px 2px 0; text-align: left; }
+.pop td:last-child { text-align: right; font-weight: 600; }
+.maplibregl-ctrl-attrib { font-size: 11px; }
+.maplibregl-ctrl-scale { font-family: var(--font); }
+
+/* ------------------------------------------------------------------ 移动端：底部抽屉 */
+@media (max-width: 768px) {
+  :root { --panel-w: 0px; }
+  #map { inset: 0; }
+  .loading { left: 12px; top: 64px; }
+
+  .map-title {
+    display: block; position: absolute; top: 10px; left: 10px; right: 56px; z-index: 2;
+    background: rgba(251, 250, 247, .94); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+  }
+  .map-title strong { display: block; font-size: 13.5px; }
+  .map-title span { display: block; font-size: 11px; color: var(--ink-2); }
+
+  .panel {
+    top: auto; width: 100%; height: 38vh; border-right: 0; border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, .12);
+    padding: 0 16px 24px; transition: height .25s ease;
+  }
+  .panel.open { height: 82vh; }
+  .drawer-toggle {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    position: sticky; top: 0; z-index: 1; width: calc(100% + 32px); margin: 0 -16px 8px;
+    padding: 8px 0 6px; border: 0; background: var(--paper); font: inherit; font-size: 12px; color: var(--ink-2); cursor: pointer;
+  }
+  .drawer-toggle .grip { width: 40px; height: 4px; border-radius: 2px; background: #c9c6be; }
+  /* 地图顶部已有标题条，抽屉里直接从“核心问题 / 影响半径”开始，减少滚动 */
+  .panel-header { display: none; }
+  .block:first-of-type { margin-top: 4px; }
+}

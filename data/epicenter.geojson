@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"mag":7,"depth_km":10,"time":"2026-10-22 22:33（北京时间）","place":"西藏那曲市巴青县","source":"中国地震台网中心（CENC）正式测定"},"geometry":{"type":"Point","coordinates":[93.7902,32.4]}}]}
