@@ -1,12 +1,12 @@
 // 累计暴露曲线（SVG，无第三方依赖）
-// 纵轴为“占研究区总量的百分比”——把人口、居民点、道路、桥梁四种量纲不同的指标标准化到同一尺度对比衰减速度。
-// 配色：Okabe-Ito 色盲友好色板。
+// 纵轴为“占震中 250 km 内总量的百分比”——把居民点、道路、桥梁、积雪面积四种量纲不同的指标
+// 标准化到同一尺度，对比它们随震中距累积的快慢。配色：Okabe-Ito 色盲友好色板。
 
 export const SERIES = [
-  { key: 'pop', label: '人口', color: '#E69F00' },
   { key: 'settlements', label: '居民点', color: '#0072B2' },
   { key: 'road', label: '道路里程', color: '#009E73' },
   { key: 'bridges', label: '桥梁', color: '#CC79A7' },
+  { key: 'snow', label: '震前积雪面积', color: '#E69F00' },
 ];
 
 const NS = 'http://www.w3.org/2000/svg';

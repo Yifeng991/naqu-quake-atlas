@@ -88,9 +88,6 @@ tr.in td { background: #fbeff0; }
 .legend input { margin: 0; accent-color: var(--ink); }
 .legend .sym { flex: 0 0 26px; display: flex; justify-content: center; }
 .legend .sub { display: block; font-size: 11.5px; color: var(--ink-3); }
-.ramp { display: flex; margin-top: 6px; }
-.ramp span { flex: 1; height: 10px; }
-.ramp-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
 .sources ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.7; color: var(--ink-2); }
 .sources .note { margin-top: 8px; font-size: 11.5px; color: var(--ink-3); }

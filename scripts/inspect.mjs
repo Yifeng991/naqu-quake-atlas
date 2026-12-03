@@ -7,7 +7,7 @@ import fs from 'node:fs';
 const raw = process.argv[2] || 'data/raw';
 const shps = process.argv[3] ? process.argv[3].split(',') : [
   'epicenter/epicenter', 'settlements/settlements', 'roads/roads', 'rivers/rivers_0', 'rivers/rivers_1',
-  'population/population_1', 'transport/roads', 'transport/bridge', 'transport/traffic_point',
+  'transport/roads', 'transport/bridge', 'transport/traffic_point',
   'transport/traffic_polygon', 'transport/transport',
 ];
 
@@ -16,11 +16,7 @@ function encodingOf(s) {
   return fs.existsSync(cpg) ? fs.readFileSync(cpg, 'utf8').trim().toLowerCase() : 'gbk';
 }
 
-// population_1.dbf（那曲市边界）的表头不规范，shapefile 库会异步抛错，只读几何
-const NO_DBF = ['population/population_1'];
-
 async function openShp(s) {
-  if (NO_DBF.includes(s)) return shapefile.open(`${raw}/${s}.shp`);
   return shapefile.open(`${raw}/${s}.shp`, `${raw}/${s}.dbf`, { encoding: encodingOf(s) });
 }
 
@@ -48,8 +44,7 @@ for (const s of shps) {
 }
 
 if (!process.argv[3]) {
-  for (const t of ['dem/DEM_30m.tif', 'permafrost/permafrost.tif', 'population/population_0.tif',
-    'population/chn_pop_2025_CN_1km_R2025A_UA_v1.tif']) {
+  for (const t of ['permafrost/permafrost.tif', 'snow/snow.tif']) {
     const tif = await fromFile(`${raw}/${t}`);
     const im = await tif.getImage();
     console.log('##', t, im.getWidth(), im.getHeight(),

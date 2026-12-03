@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "fetch-data": "bash scripts/fetch_data.sh",
+    "unzip-data": "bash scripts/fetch_data.sh --offline",
     "build-data": "node scripts/build_data.mjs",
     "serve": "npx --yes http-server -p 8000 -c-1 ."
   },
@@ -13,7 +14,6 @@
   "devDependencies": {
     "@turf/turf": "^7.2.0",
     "geotiff": "^2.1.3",
-    "jpeg-js": "^0.4.4",
     "maplibre-gl": "^4.7.1",
     "pngjs": "^7.0.0",
     "shapefile": "^0.6.6"

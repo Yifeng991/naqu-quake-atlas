@@ -1,14 +1,15 @@
 """安全解压 TPDC 下载的原始压缩包（白名单 + 文件名规范化）。
 
-用法：python -I -B scripts/unzip_raw.py data/raw/*/*.zip
+用法：python -I -B scripts/unzip_raw.py [data/raw/*/*.zip]   （不带参数时处理 data/raw/ 下全部压缩包）
 
 为什么不直接 unzip：
 1. TPDC 压缩包内文件名为 GBK 编码且未设 UTF-8 标志，直接解压会乱码；
-2. 人口数据压缩包中混有 probe_trav.txt、"..%2f..%2ftmp%2fzqprobe.txt" 等与数据无关、疑似路径穿越探测的文件，
-   因此只按扩展名白名单提取 GIS 数据文件，并丢弃一切带目录穿越特征的条目；
+2. 专题中曾发现压缩包混有 probe_trav.txt、"..%2f..%2ftmp%2fzqprobe.txt" 等与数据无关、疑似路径穿越探测的文件
+   （人口数据集，本项目最终未使用），因此只按扩展名白名单提取 GIS 数据文件，并丢弃一切带目录穿越特征的条目；
 3. 中文文件名统一改为 ASCII：每个数据集目录内按主文件体积从大到小命名为 <目录名> 或 <目录名>_<序号>，
    与 scripts/build_data.mjs 中的路径一致（如 rivers_0 = 河流线、rivers_1 = 湖泊面）。
 """
+import glob
 import io
 import os
 import re
@@ -70,4 +71,4 @@ def main(paths):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    main(sys.argv[1:] or sorted(glob.glob(os.path.join('data', 'raw', '*', '*.zip'))))

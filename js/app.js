@@ -4,30 +4,31 @@ import { makeChart, SERIES } from './chart.js';
 
 const CONFIG = {
   author: '易峰（2026W8017110008 · 中国科学院大学）',
-  repo: 'https://github.com/blessaa/naqu-quake-atlas',
+  repo: 'https://github.com/Yifeng991/naqu-quake-atlas',
 };
 
 const EPI = [93.79, 32.4];
-const AOI = [91.8249, 31.6788, 96.0485, 33.8254]; // 研究区 = TPDC 震区 DEM 覆盖范围
 const MAX_KM = 250;
 const REF_RINGS = [10, 25, 50, 100, 150];
 const BASE = new URL('./', location.href).href; // GitHub Pages 子路径下也能正确拼接相对路径
 
-// 人口密度分级：长尾分布（中位数 1.15、P90 9.7、最大 576 人/km²）→ 1-2.5-5 对数式断点，7 级
-const DENS_BREAKS = [0.25, 1, 2.5, 5, 10, 25];
-const DENS_COLORS = ['#fef0d9', '#fdd49e', '#fdbb84', '#fc8d59', '#ef6548', '#d7301f', '#990000']; // ColorBrewer OrRd
 const ROAD_CLASSES = [
   { k: 'G', name: '国道', w: 2.6 }, { k: 'S', name: '省道', w: 2.1 }, { k: 'X', name: '县道', w: 1.5 },
   { k: 'Y', name: '乡道', w: 1.1 }, { k: 'C', name: '村道', w: 0.9 }, { k: 'O', name: '其他道路', w: 0.6 },
 ];
+const OSM_CLASS = {
+  trunk: '干线公路', primary: '主要公路', secondary: '次要公路', tertiary: '三级公路', unclassified: '未分级公路',
+  residential: '居住区道路', service: '服务道路', track: '便道 / 土路', track_grade2: '便道（二级）', track_grade3: '便道（三级）',
+  path: '小径', footway: '人行道', pedestrian: '步行道',
+};
 const COLORS = {
-  in: '#1d3557', out: '#8d99ae', road: '#5b4636', river: '#5f93bf', lake: '#a8c6df',
-  perma: '#31688e', accent: '#b2182b', boundary: '#6f6f6f', bridge: '#111111',
+  in: '#1d3557', out: '#7d8597', road: '#5b4636', river: '#3f7fb5', lake: '#a8c6df',
+  perma: '#dcdaea', seasonal: '#f2eee4', snowEdge: '#3a6f9e', accent: '#b2182b', bridge: '#111111',
 };
 const FILTERS = {
   all: null,
-  steep: ['>=', ['coalesce', ['get', 'slope'], -1], 25],
   perma: ['==', ['coalesce', ['get', 'pf'], -1], 1],
+  river: ['<', ['get', 'river'], 200],
   remote: ['>', ['get', 'road'], 5],
 };
 
@@ -57,25 +58,33 @@ async function getJSON(name) {
 
 // ------------------------------------------------------------------ 状态
 const state = { R: 50, filter: 'all' };
-let settlements; let curve; let chart; let map; let dynLabel;
+let settlements; let curve; let overlays; let chart; let map; let dynLabel;
 
 // ------------------------------------------------------------------ 统计面板
 function roadAt(i, keys) {
   return Object.entries(curve.roadKm).filter(([k]) => !keys || keys.includes(k)).reduce((s, [, a]) => s + a[i], 0);
 }
 
+const pct = (a, b) => (b > 0 ? (a / b) * 100 : null);
+const fmtPct = (v) => (v === null ? '—' : fmt(v, v < 10 ? 1 : 0));
+const seriesColor = (key) => SERIES.find((s) => s.key === key).color;
+
 function renderStats() {
   const R = state.R; const i = R - 1;
   const inR = settlements.features.filter((f) => f.properties.d <= R);
   const perma = inR.filter((f) => f.properties.pf === 1).length;
-  const steep = inR.filter((f) => (f.properties.slope ?? 0) >= 25).length;
+  const pfKnown = inR.filter((f) => f.properties.pf !== null).length;
+  const nearRiver = inR.filter((f) => f.properties.river < 200).length;
+  const remote = inR.filter((f) => f.properties.road > 5).length;
   const items = [
-    ['居民点', `${fmt(inR.length)}<small>处</small>`, COLORS.in],
-    ['人口（那曲境内）', `${fmt(curve.pop[i])}<small>人</small>`, SERIES[0].color],
-    ['道路里程', `${fmt(roadAt(i))}<small>km</small>`, SERIES[2].color],
-    ['桥梁', `${fmt(curve.bridges[i])}<small>座</small>`, SERIES[3].color],
-    ['其中国道+省道', `${fmt(roadAt(i, ['G', 'S']))}<small>km</small>`, COLORS.road],
-    ['居民点：冻土 / 陡坡', `${fmt(perma)}<small>/</small>${fmt(steep)}<small>处</small>`, COLORS.perma],
+    ['居民点', `${fmt(inR.length)}<small>处</small>`, seriesColor('settlements')],
+    ['道路里程', `${fmt(roadAt(i))}<small>km</small>`, seriesColor('road')],
+    ['桥梁', `${fmt(curve.bridges[i])}<small>座</small>`, seriesColor('bridges')],
+    ['其中国道 + 省道', `${fmt(roadAt(i, ['G', 'S']), 1)}<small>km</small>`, COLORS.road],
+    ['多年冻土：面积占比', `${fmtPct(pct(curve.permaAreaKm2[i], curve.permaKnownAreaKm2[i]))}<small>%</small>`, COLORS.snowEdge],
+    ['多年冻土上的居民点', `${fmt(perma)}<small>处（${fmtPct(pct(perma, pfKnown))}%）</small>`, COLORS.snowEdge],
+    ['居民点：临河｜偏远', `${fmt(nearRiver)}<small>｜</small>${fmt(remote)}<small>处</small>`, COLORS.river],
+    ['震前积雪面积', `${fmt(curve.snowAreaKm2[i])}<small>km²</small>`, seriesColor('snow')],
   ];
   $('#stats').innerHTML = items.map(([k, v, c]) => `<div style="border-left-color:${c}"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   $('#radiusOut').textContent = `${R} km`;
@@ -85,15 +94,17 @@ function renderStats() {
 function renderBandTable() {
   const bands = [[0, 10], [10, 25], [25, 50], [50, 100], [100, 150], [150, MAX_KM]];
   const at = (arr, km) => (km <= 0 ? 0 : arr[km - 1]);
-  const roadArr = curve.pop.map((_, i) => roadAt(i));
+  const roadArr = curve.settlements.map((_, i) => roadAt(i));
+  const d = (arr, a, b) => at(arr, b) - at(arr, a);
   const setIn = (a, b) => settlements.features.filter((f) => f.properties.d > a && f.properties.d <= b).length;
   const rows = bands.map(([a, b]) => {
     const inside = state.R > a;
-    return `<tr class="${inside ? 'in' : ''}"><td>${b === MAX_KM ? `≥ ${a} km` : `${a}–${b} km`}</td>
-      <td>${fmt(at(curve.pop, b) - at(curve.pop, a))}</td><td>${fmt(setIn(a, b))}</td>
-      <td>${fmt(at(roadArr, b) - at(roadArr, a))}</td><td>${fmt(at(curve.bridges, b) - at(curve.bridges, a))}</td></tr>`;
+    const pf = pct(d(curve.permaAreaKm2, a, b), d(curve.permaKnownAreaKm2, a, b));
+    return `<tr class="${inside ? 'in' : ''}"><td>${a}–${b} km</td>
+      <td>${fmt(setIn(a, b))}</td><td>${fmt(d(roadArr, a, b))}</td><td>${fmt(d(curve.bridges, a, b))}</td>
+      <td>${fmtPct(pf)}%</td><td>${fmt(d(curve.snowAreaKm2, a, b))}</td></tr>`;
   }).join('');
-  $('#bandTable').innerHTML = `<thead><tr><th>震中距</th><th>人口</th><th>居民点</th><th>道路 km</th><th>桥梁</th></tr></thead><tbody>${rows}</tbody>`;
+  $('#bandTable').innerHTML = `<thead><tr><th>震中距</th><th>居民点</th><th>道路 km</th><th>桥梁</th><th>冻土面积</th><th>积雪 km²</th></tr></thead><tbody>${rows}</tbody>`;
 }
 
 // ------------------------------------------------------------------ 地图样式更新
@@ -102,7 +113,7 @@ function applyRadius() {
   if (map.getSource('dynRing')) map.getSource('dynRing').setData(ringFeature(R));
   if (map.getLayer('settlements')) {
     map.setPaintProperty('settlements', 'circle-color', ['case', ['<=', ['get', 'd'], R], COLORS.in, COLORS.out]);
-    map.setPaintProperty('settlements', 'circle-opacity', ['case', ['<=', ['get', 'd'], R], 0.95, 0.55]);
+    map.setPaintProperty('settlements', 'circle-opacity', ['case', ['<=', ['get', 'd'], R], 0.95, 0.5]);
   }
   if (dynLabel) dynLabel.setLngLat(geoCircle(EPI, R, 4)[1]).getElement().textContent = `R = ${R} km`;
   renderStats();
@@ -118,19 +129,15 @@ function setRadius(R) {
 
 // ------------------------------------------------------------------ 图例 + 图层开关
 function buildLegend() {
-  const ramp = DENS_COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
-  const rampLabels = ['0', ...DENS_BREAKS.map(String), ''].map((t, i, a) => (i === a.length - 1 ? '<span>人/km²</span>' : `<span>${t}</span>`)).join('');
   const roadSym = `<svg width="26" height="14"><line x1="1" y1="4" x2="25" y2="4" stroke="${COLORS.road}" stroke-width="2.6"/><line x1="1" y1="11" x2="25" y2="11" stroke="${COLORS.road}" stroke-width="1"/></svg>`;
   const items = [
     { layers: ['epi-ring-static'], on: true, sym: '<svg width="26" height="18"><polygon points="13,1 16,7 23,8 18,12 19,18 13,15 7,18 8,12 3,8 10,7" fill="#b2182b" stroke="#fff" stroke-width="1"/></svg>', label: '震中与参考距离环', sub: 'M7.0｜32.40°N 93.79°E｜10/25/50/100/150 km；红圈 = 当前半径' },
     { layers: ['settlements'], on: true, sym: `<svg width="26" height="14"><circle cx="8" cy="7" r="4.5" fill="${COLORS.in}" stroke="#fff"/><circle cx="19" cy="7" r="4" fill="${COLORS.out}" opacity=".6" stroke="#fff"/></svg>`, label: '居民点', sub: '深色：半径内｜浅色：半径外（共 2,672 处）' },
-    { layers: ['pop-grid', 'pop-nodata'], on: true, sym: '<svg width="26" height="14"><rect x="3" y="1" width="20" height="12" fill="#fc8d59"/></svg>', label: '人口密度（0.05° 格网）', sub: 'LandScan 2026，人/km²；斜线 = 无人口数据（那曲市外）', extra: `<div class="ramp">${ramp}</div><div class="ramp-labels">${rampLabels}</div>` },
     { layers: ['roads'], on: true, sym: roadSym, label: '交通路网', sub: '线宽：国道 > 省道 > 县道 > 乡道 > 村道' },
     { layers: ['bridges'], on: true, sym: '<svg width="26" height="14"><rect x="9" y="3" width="8" height="8" fill="#fff" stroke="#111" stroke-width="1.5"/></svg>', label: '桥梁', sub: 'OSM bridge 路段中点（778 座），缩放 ≥ 8 显示' },
-    { layers: ['rivers', 'lakes'], on: true, sym: `<svg width="26" height="14"><path d="M1 10 Q7 2 13 8 T25 5" fill="none" stroke="${COLORS.river}" stroke-width="1.6"/></svg>`, label: '河流水系与湖泊', sub: '' },
-    { layers: ['permafrost'], on: false, sym: `<svg width="26" height="14"><rect x="3" y="1" width="20" height="12" fill="${COLORS.perma}" opacity=".45"/></svg>`, label: '多年冻土', sub: '青藏高原冻土图（2017），其余为季节冻土' },
-    { layers: ['boundary'], on: true, sym: `<svg width="26" height="14"><line x1="1" y1="7" x2="25" y2="7" stroke="${COLORS.boundary}" stroke-width="1.2" stroke-dasharray="4 2"/></svg>`, label: '那曲市界（示意）', sub: '随 TPDC 人口数据集发布' },
-    { layers: ['terrain'], on: true, sym: '<svg width="26" height="14"><defs><linearGradient id="tg"><stop offset="0" stop-color="#e2e6d6"/><stop offset=".6" stop-color="#e9e1d5"/><stop offset="1" stop-color="#f8f8f8"/></linearGradient></defs><rect x="3" y="1" width="20" height="12" fill="url(#tg)" stroke="#ccc"/></svg>', label: '地形晕渲', sub: 'TPDC 30 m DEM，海拔 3,788–6,252 m' },
+    { layers: ['rivers', 'lakes'], on: true, sym: `<svg width="26" height="14"><path d="M1 10 Q7 2 13 8 T25 5" fill="none" stroke="${COLORS.river}" stroke-width="1.6"/></svg>`, label: '河流水系与湖泊', sub: '有名称的河流加粗，可点击查看名称' },
+    { layers: ['snow'], on: true, sym: `<svg width="26" height="14"><rect x="3" y="1" width="20" height="12" fill="#fff" stroke="${COLORS.snowEdge}" stroke-width="1.5"/></svg>`, label: '震前积雪（2025-10-22）', sub: 'HMRFS-TP 逐日无云积雪，500 m；上年同日，作震前对照' },
+    { layers: ['permafrost'], on: true, sym: `<svg width="26" height="14"><rect x="1" y="1" width="12" height="12" fill="${COLORS.perma}" stroke="#aab"/><rect x="13" y="1" width="12" height="12" fill="${COLORS.seasonal}" stroke="#aab"/></svg>`, label: '冻土类型（底图）', sub: '左：多年冻土｜右：季节冻土（2017，≈1 km）；斜线 = 无冻土/积雪数据（那曲市外）' },
   ];
   $('#legend').innerHTML = items.map((it, idx) => `
     <li><label><input type="checkbox" data-idx="${idx}" ${it.on ? 'checked' : ''}>
@@ -153,24 +160,23 @@ function popupHTML(f) {
   switch (f.layer.id) {
     case 'settlements':
       return `<div class="pop"><h3>居民点 #${p.id}</h3><table>
-        ${row('震中距', `${fmt(p.d, 1)} km`)}${row('海拔', `${fmt(p.elev)} m`)}
-        ${row('坡度（30 m DEM）', p.slope === null ? '—' : `${fmt(p.slope, 1)}°`)}
-        ${row('冻土类型', p.pf === 1 ? '多年冻土' : p.pf === 0 ? '季节冻土' : '—')}
-        ${row('所在 1 km 格人口', p.pop === null ? '无数据' : `${fmt(p.pop)} 人`)}
-        ${row('距最近道路', `${fmt(p.road, 2)} km`)}</table></div>`;
-    case 'pop-grid':
-      return `<div class="pop"><h3>人口密度格网（0.05°）</h3><table>
-        ${row('人口', `${fmt(p.pop)} 人`)}${row('有效面积', `${fmt(p.area, 1)} km²`)}${row('人口密度', `${fmt(p.dens, 2)} 人/km²`)}</table></div>`;
-    case 'pop-nodata':
-      return '<div class="pop"><h3>无人口数据</h3>该格位于那曲市界外，TPDC 发布的 LandScan 栅格在此为 NoData，未参与人口统计。</div>';
+        ${row('震中距', `${fmt(p.d, 1)} km`)}
+        ${row('冻土类型', p.pf === 1 ? '多年冻土' : p.pf === 0 ? '季节冻土' : '无数据（那曲市外）')}
+        ${row('距最近道路', `${fmt(p.road, 2)} km`)}
+        ${row('距最近河流', p.river < 1000 ? `${fmt(p.river)} m` : `${fmt(p.river / 1000, 1)} km`)}</table></div>`;
+    case 'rivers':
+    case 'lakes':
+      return `<div class="pop"><h3>${p.name || (f.layer.id === 'lakes' ? '湖泊 / 水面' : '河流')}</h3>${p.name ? '' : '原始数据无名称'}</div>`;
     case 'roads': {
       const cls = ROAD_CLASSES.find((c) => c.k === p.cls);
       return `<div class="pop"><h3>${p.name || '未命名道路'}</h3><table>
         ${row('路线编号', p.rn || '—')}${row('等级', cls ? cls.name : '—')}${row('本段长度', `${fmt(p.len, 2)} km`)}</table></div>`;
     }
     case 'bridges':
-      return `<div class="pop"><h3>${p.name || '桥梁（未命名）'}</h3><table>
-        ${row('所在道路', p.ref || '—')}${row('OSM 道路类型', p.fclass)}${row('桥长', `${fmt(p.len_m)} m`)}${row('震中距', `${fmt(p.d, 1)} km`)}</table></div>`;
+      // OSM 桥梁路段的 name/ref 是所在道路的名称和编号，不是桥名
+      return `<div class="pop"><h3>桥梁</h3><table>
+        ${row('所在道路', [p.ref, p.name].filter(Boolean).join(' ') || '未标注')}${row('OSM 道路类型', OSM_CLASS[p.fclass] || p.fclass)}
+        ${row('桥长', `${fmt(p.len_m)} m`)}${row('震中距', `${fmt(p.d, 1)} km`)}</table></div>`;
     default:
       return '';
   }
@@ -185,23 +191,24 @@ function hatchImage() {
   return { width: s, height: s, data: new Uint8Array(g.getImageData(0, 0, s, s).data.buffer) };
 }
 
-function initMap(pf) {
+// 桥梁符号：白底黑框小方块（与圆点状的居民点区分），按 2 倍像素绘制保证清晰
+function bridgeImage() {
+  const s = 16; const c = document.createElement('canvas'); c.width = s; c.height = s;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.strokeStyle = COLORS.bridge; g.lineWidth = 2.6;
+  g.fillRect(3, 3, 10, 10); g.strokeRect(3, 3, 10, 10);
+  return { width: s, height: s, data: new Uint8Array(g.getImageData(0, 0, s, s).data.buffer) };
+}
+
+function initMap() {
   map = new maplibregl.Map({
     container: 'map',
     style: {
       version: 8,
-      sources: {
-        terrain: {
-          type: 'raster', tiles: [`${BASE}data/tiles/terrain/{z}/{x}/{y}.jpg`], tileSize: 256,
-          minzoom: 7, maxzoom: 11, bounds: AOI,
-        },
-      },
-      layers: [
-        { id: 'bg', type: 'background', paint: { 'background-color': '#dedcd6' } },
-        { id: 'terrain', type: 'raster', source: 'terrain', paint: { 'raster-fade-duration': 0 } },
-      ],
+      sources: {},
+      layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e9e8e4' } }],
     },
-    bounds: AOI,
+    bounds: overlays.aoi,
     fitBoundsOptions: { padding: isMobile() ? { top: 70, bottom: window.innerHeight * 0.4, left: 10, right: 10 } : 30 },
     minZoom: 6.5, maxZoom: 14,
     maxBounds: [[88.5, 29.5], [99.5, 36]],
@@ -219,33 +226,25 @@ function initMap(pf) {
 
   map.on('load', () => {
     map.addImage('hatch', hatchImage());
+    map.addImage('bridge', bridgeImage(), { pixelRatio: 2 });
     const src = (id, data) => map.addSource(id, { type: 'geojson', data: typeof data === 'string' ? `${BASE}data/${data}` : data });
 
-    map.addSource('permafrost', { type: 'image', url: `${BASE}data/permafrost.png`, coordinates: pf.coordinates });
-    map.addLayer({ id: 'permafrost', type: 'raster', source: 'permafrost', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.42, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } });
-
-    src('pop', 'pop_grid.geojson');
-    map.addLayer({
-      id: 'pop-grid', type: 'fill', source: 'pop', filter: ['!', ['has', 'nd']],
-      paint: {
-        'fill-color': ['step', ['get', 'dens'], DENS_COLORS[0], ...DENS_BREAKS.flatMap((b, i) => [b, DENS_COLORS[i + 1]])],
-        // 0.05° 格网在大比例尺下会遮挡地形与道路，随缩放渐隐
-        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.8, 9.5, 0.6, 12, 0.28],
-        'fill-outline-color': 'rgba(255,255,255,0)',
-      },
-    });
-    map.addLayer({ id: 'pop-nodata', type: 'fill', source: 'pop', filter: ['has', 'nd'], paint: { 'fill-pattern': 'hatch', 'fill-opacity': 0.4 } });
+    // 底图：斜线 = 那曲市外（冻土、积雪栅格无数据）；其上铺冻土类型栅格（不透明），再叠震前积雪
+    map.addLayer({ id: 'bg-hatch', type: 'background', paint: { 'background-pattern': 'hatch', 'background-opacity': 0.5 } });
+    const img = (id, file, opacity, visible = true) => {
+      map.addSource(id, { type: 'image', url: `${BASE}data/${file}`, coordinates: overlays.coordinates });
+      map.addLayer({ id, type: 'raster', source: id, layout: { visibility: visible ? 'visible' : 'none' }, paint: { 'raster-opacity': opacity, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } });
+    };
+    img('permafrost', 'permafrost.png', 1);
+    img('snow', 'snow.png', 0.95);
 
     src('lakes', 'lakes.geojson');
     map.addLayer({ id: 'lakes', type: 'fill', source: 'lakes', paint: { 'fill-color': COLORS.lake, 'fill-outline-color': COLORS.river } });
     src('rivers', 'rivers.geojson');
     map.addLayer({
       id: 'rivers', type: 'line', source: 'rivers',
-      paint: { 'line-color': COLORS.river, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, ['case', ['has', 'name'], 0.9, 0.35], 12, ['case', ['has', 'name'], 2.2, 1.0]], 'line-opacity': 0.85 },
+      paint: { 'line-color': COLORS.river, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, ['case', ['has', 'name'], 0.9, 0.35], 12, ['case', ['has', 'name'], 2.2, 1.0]], 'line-opacity': ['case', ['has', 'name'], 0.9, 0.6] },
     });
-
-    src('boundary', 'naqu_boundary.geojson');
-    map.addLayer({ id: 'boundary', type: 'line', source: 'boundary', paint: { 'line-color': COLORS.boundary, 'line-width': 1.2, 'line-dasharray': [4, 2] } });
 
     src('roads', 'roads.geojson');
     const wExpr = ['match', ['get', 'cls'], ...ROAD_CLASSES.flatMap((c) => [c.k, c.w]), 0.6];
@@ -265,15 +264,15 @@ function initMap(pf) {
 
     src('bridges', 'bridges.geojson');
     map.addLayer({
-      id: 'bridges', type: 'circle', source: 'bridges', minzoom: 8,
-      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 1.8, 12, 4], 'circle-color': '#ffffff', 'circle-stroke-color': COLORS.bridge, 'circle-stroke-width': 1.3 },
+      id: 'bridges', type: 'symbol', source: 'bridges', minzoom: 8,
+      layout: { 'icon-image': 'bridge', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.7, 12, 1.2], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
     });
 
     src('settlements', settlements);
     map.addLayer({
       id: 'settlements', type: 'circle', source: 'settlements',
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2.4, 10, 4.2, 13, 6.5],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 7.5, 2.4, 10, 4.2, 13, 6.5],
         'circle-color': COLORS.out, 'circle-opacity': 0.6,
         'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 12, 1.2],
       },
@@ -294,7 +293,7 @@ function initMap(pf) {
       .addTo(map);
 
     // 点击查询：按优先级取最上层要素
-    const PRIORITY = ['settlements', 'bridges', 'roads', 'pop-nodata', 'pop-grid'];
+    const PRIORITY = ['settlements', 'bridges', 'roads', 'rivers', 'lakes'];
     map.on('click', (e) => {
       const pad = isMobile() ? 8 : 4;
       const feats = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]], { layers: PRIORITY.filter((id) => map.getLayer(id)) });
@@ -338,14 +337,13 @@ function bindUI() {
 // ------------------------------------------------------------------ 启动
 (async function main() {
   try {
-    const [s, c, pf] = await Promise.all([getJSON('settlements.geojson'), getJSON('exposure_curve.json'), getJSON('permafrost.json')]);
-    settlements = s; curve = c;
-    const roadTotal = curve.pop.map((_, i) => roadAt(i));
-    chart = makeChart($('#chart'), { pop: curve.pop, settlements: curve.settlements, road: roadTotal, bridges: curve.bridges }, { maxKm: MAX_KM, onPick: setRadius });
+    [settlements, curve, overlays] = await Promise.all([getJSON('settlements.geojson'), getJSON('exposure_curve.json'), getJSON('overlays.json')]);
+    const roadTotal = curve.settlements.map((_, i) => roadAt(i));
+    chart = makeChart($('#chart'), { settlements: curve.settlements, road: roadTotal, bridges: curve.bridges, snow: curve.snowAreaKm2 }, { maxKm: MAX_KM, onPick: setRadius });
     buildLegend();
     bindUI();
     renderStats(); renderBandTable(); chart.update(state.R);
-    initMap(pf);
+    initMap();
   } catch (err) {
     console.error(err);
     const l = $('#loading'); l.textContent = `数据加载失败：${err.message}`; l.classList.add('error');

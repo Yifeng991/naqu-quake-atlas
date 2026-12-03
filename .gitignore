@@ -1,5 +1,6 @@
 node_modules/
-# 原始数据约 120 MB（含 85 MB DEM），不入库；运行 npm run fetch-data 从 TPDC 重新下载
-data/raw/
+# data/raw/ 只提交 TPDC 下载的 7 个原始压缩包（约 12 MB）；解压出的文件由 npm run unzip-data 生成，不入库
+data/raw/*/*
+!data/raw/*/*.zip
 .DS_Store
 Thumbs.db

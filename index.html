@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>那曲巴青 M7.0 地震震区承灾体暴露交互图集（2026）</title>
-  <meta name="description" content="基于国家青藏高原科学数据中心发布的那曲巴青地震专题数据，分析人口、居民点、道路与桥梁随震中距的暴露格局。">
+  <meta name="description" content="基于国家青藏高原科学数据中心发布的那曲巴青地震专题数据，分析居民点、道路、桥梁随震中距的暴露格局，以及冻土与震前积雪背景。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%23b2182b' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23b2182b' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23b2182b'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./vendor/maplibre-gl.css">
   <link rel="stylesheet" href="./css/style.css">
@@ -32,7 +32,7 @@
 
     <section class="block">
       <h2>核心问题</h2>
-      <p>震中周边的人口、居民点、道路与桥梁如何随<b>震中距</b>衰减？受影响半径内有多少承灾体位于<b>多年冻土</b>或<b>陡坡</b>上（次生地质灾害更易发）？拖动半径滑块或点击下方曲线，统计与地图同步更新。</p>
+      <p>震中周边的居民点、道路与桥梁如何随<b>震中距</b>累积？应急通道是否只靠少数县道？受影响半径内有多少居民点位于<b>多年冻土</b>（震后易发融沉、热融滑塌）或紧贴河道？震前同期的<b>积雪</b>离震区有多远？拖动半径滑块或点击下方曲线，统计与地图同步更新。</p>
     </section>
 
     <section class="block card">
@@ -49,11 +49,11 @@
         <button type="button" data-r="150">150 km</button>
       </div>
       <dl class="stats" id="stats"></dl>
-      <p class="hint">人口仅统计那曲市境内（LandScan 栅格在市界外为无数据，不按 0 计）；距离为大地线距离。</p>
+      <p class="hint">临河 = 距最近河流 &lt; 200 m；偏远 = 距最近道路 &gt; 5 km。冻土、积雪栅格只覆盖那曲市境内，面积占比只按有数据的范围计算（市界外不按 0 计）；距离为大地线距离，面积按椭球格网累加。</p>
     </section>
 
     <section class="block card">
-      <h2>累计暴露曲线 <small>（占研究区总量 %）</small></h2>
+      <h2>累计暴露曲线 <small>（占 250 km 内总量 %）</small></h2>
       <div id="chart" class="chart" aria-label="累计暴露曲线，可点击设置半径"></div>
     </section>
 
@@ -66,8 +66,8 @@
       <h2>居民点筛选</h2>
       <div class="chips" role="radiogroup" aria-label="居民点筛选" id="filters">
         <button type="button" data-f="all" class="on" role="radio" aria-checked="true">全部</button>
-        <button type="button" data-f="steep" role="radio" aria-checked="false">坡度 ≥ 25°</button>
         <button type="button" data-f="perma" role="radio" aria-checked="false">位于多年冻土</button>
+        <button type="button" data-f="river" role="radio" aria-checked="false">临河 &lt; 200 m</button>
         <button type="button" data-f="remote" role="radio" aria-checked="false">距道路 &gt; 5 km</button>
       </div>
     </section>
@@ -80,12 +80,12 @@
     <section class="block sources">
       <h2>数据来源</h2>
       <ul>
-        <li>震中、居民点、交通路网、河流水系、DEM（30 m）：国家青藏高原科学数据中心《那曲市巴青县2026年10月22日地震专题》，2026，CC BY 4.0</li>
-        <li>人口：同上专题《西藏那曲市巴青县震区人口数据》（LandScan，2026），1 km</li>
+        <li>震中、居民点、交通路网（2026）与河流水系（2025）：国家青藏高原科学数据中心《那曲市巴青县2026年10月22日地震专题》，CC BY 4.0</li>
         <li>冻土：同上专题《西藏那曲市巴青县地震灾害区冻土数据》（青藏高原冻土图，2017），≈1 km</li>
+        <li>震前积雪：同上专题《西藏那曲市巴青县地震前积雪数据》（HMRFS-TP 逐日无云积雪，2025-10-22），500 m</li>
         <li>桥梁：同上专题《西藏那曲市巴青县震区交通设施数据》（© OpenStreetMap 贡献者，ODbL）</li>
       </ul>
-      <p class="note">本图为局部区域专题图，不涉及国界；底图由 TPDC 30 m DEM 自行渲染晕渲与分层设色，未使用境外在线底图或行政边界。那曲市界随 TPDC 人口数据集发布，仅示意位置。投影：Web Mercator（局部区域，面积与距离均按椭球/大地线计算）。</p>
+      <p class="note">本图为局部区域专题图，不涉及国界；底图即 TPDC 冻土类型栅格，未使用境外在线底图或行政边界，斜线区为冻土/积雪数据未覆盖的那曲市外区域。投影：Web Mercator（局部区域；面积与距离均按椭球/大地线计算，不在图上量算）。</p>
       <p class="credit">制图：<span id="author">作者</span>｜<a href="https://github.com/Jianghao/ucasmap">UCAS 互联网地图学 2026</a>｜<a id="repoLink" href="#">源码</a></p>
     </section>
   </aside>
