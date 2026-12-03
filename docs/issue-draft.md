@@ -1,31 +1,31 @@
 <!--
 提交位置：https://github.com/Jianghao/ucasmap/issues → New Issue
 Issue 标题：2026-2026W8017110008-易峰-那曲巴青M7.0地震震区承灾体暴露交互图集
-（以下为 Issue 正文；截图链接在仓库推送到 GitHub 之后才能显示）
+（以下为 Issue 正文，按课程 assignment-2026.md 第四节模板填写）
 -->
 
 ## 1. 作品链接
-- **在线访问地址（GitHub Pages）**：https://yifeng991.github.io/naqu-quake-atlas/
+- **在线访问地址（GitHub Pages 等）**：https://yifeng991.github.io/naqu-quake-atlas/
 - **开源代码仓库**：https://github.com/Yifeng991/naqu-quake-atlas
 - **作者信息**：易峰（2026W8017110008 / 中国科学院大学），个人独立完成
 
-## 2. 作品简介与科学问题
-- **核心地理问题**：2026 年 10 月 22 日那曲巴青 M7.0 地震后，居民点、道路和桥梁如何随震中距累积？应急通道是否可靠？冻土与震前积雪构成怎样的次生灾害和通行背景？作品以“影响半径”联动地图、累计暴露曲线与分带统计。结果：50 km 内有 433 处居民点、199 座桥梁，但没有国道和省道，主要依赖县道 X604；桥梁比居民点更集中在震中附近（50 km 内分别占全区 25.6% 和 16.2%）；50 km 内多年冻土占面积 52%，居民点却只有 15% 位于多年冻土上，集中在南侧河谷；上年同日的积雪离震中最近也在 30 km 外，不覆盖居民点和道路。
-- **数据来源与年份**：国家青藏高原科学数据中心[《那曲市巴青县2026年10月22日地震专题》](https://data.tpdc.ac.cn/zh-hans/topic/naqu)中 7 个数据集：震中、居民点、路网（2026），OSM 桥梁（2026），水系（2025），冻土图（2017），震前积雪（2025-10-22）。原始压缩包（约 12 MB）随仓库提交。
-- **核心技术栈**：MapLibre GL JS 4.7（本地 vendor，无境外底图，以 TPDC 冻土栅格作底图）+ Node.js / Turf.js 预处理（椭球 Albers 与 UTM 正算重投影）+ SVG 图表。
+## 2. 作品简介与科学问题（150–300 字）
+- **核心地理问题**：2026 年 10 月 22 日那曲巴青 M7.0 地震后，居民点、道路与桥梁如何随震中距累积？应急通道是否可靠？冻土与积雪背景如何？结果：50 km 内有 433 处居民点、199 座桥梁，却无国道和省道，主要靠县道 X604；多年冻土占该范围面积的 52%，居民点仅 15% 位于其上；上年同日积雪在 30 km 以外。
+- **数据来源与年份**：国家青藏高原科学数据中心[那曲巴青地震专题](https://data.tpdc.ac.cn/zh-hans/topic/naqu)的 7 个数据集：震中、居民点、路网、OSM 桥梁（2026），水系（2025），冻土（2017），震前积雪（2025-10-22）。
+- **核心技术栈**：MapLibre GL JS + TPDC 冻土栅格底图 + Node.js / Turf.js 预处理（椭球正算重投影）+ SVG 图表。
 
-## 3. 作品核心截图
-![总览](https://raw.githubusercontent.com/Yifeng991/naqu-quake-atlas/main/docs/screenshots/01-overview.png)
-![震中区放大与多年冻土](https://raw.githubusercontent.com/Yifeng991/naqu-quake-atlas/main/docs/screenshots/02-epicenter-permafrost.png)
-<img src="https://raw.githubusercontent.com/Yifeng991/naqu-quake-atlas/main/docs/screenshots/03-mobile.png" alt="手机竖屏" width="300">
+## 3. 作品核心截图（请直接粘贴 2–3 张高清截图）
+![总览：50 km 影响半径、冻土底图、震前积雪与累计暴露曲线](https://raw.githubusercontent.com/Yifeng991/naqu-quake-atlas/main/docs/screenshots/01-overview.png)
+![震中区放大：25 km 半径内位于多年冻土的居民点、道路与桥梁](https://raw.githubusercontent.com/Yifeng991/naqu-quake-atlas/main/docs/screenshots/02-epicenter-permafrost.png)
+<img src="https://raw.githubusercontent.com/Yifeng991/naqu-quake-atlas/main/docs/screenshots/03-mobile.png" alt="手机竖屏 390×844" width="300">
 
-## 4. Vibe Mapping 实践日志
+## 4. Vibe Mapping 实践日志（占总评 20%，请认真撰写）
 - **使用的 AI 工具**：Claude Code（Claude Opus 5.5）
-- **关键 Prompt 设计思路**：先约束数据边界（只用 TPDC 那曲专题真实数据，先探查字段、坐标系、范围和 NoData 再设计图层；再要求从 15 个数据集中只选 6–7 个体量小的）；再约束底图与合规（不用境外底图和政治边界，底图只用专题内的冻土栅格）；最后约束制图与交互（比较量标准化为占比、Okabe-Ito 配色、点击查看、手机竖屏底部抽屉，交互围绕“暴露随震中距累积”展开）。
-- **纠偏记录**：
+- **关键 Prompt 设计思路**：先约束数据边界：只用 TPDC 那曲专题的真实数据，先探查字段、坐标系、范围和 NoData 再设计图层，并要求从 15 个数据集中只选 6–7 个体量小的。再约束底图与合规：不用境外底图和政治边界，底图只用专题内的冻土栅格。最后约束制图与交互：比较量标准化为占比，用 Okabe-Ito 配色，属性点击查看，手机竖屏用底部抽屉，所有交互围绕“暴露随震中距累积”展开。
+- **人工纠偏记录（最核心）**：
   1. **两种投影的栅格叠加偏移**：冻土为 Albers、积雪为 UTM 45N，若把栅格外包框直接四角贴到 Web Mercator，研究区中部会偏移约 5.5 km。修正为分别用椭球公式逐像元正算，再按 Mercator 等间距重采样。两个栅格都按那曲市界裁剪，重投影后掩膜 IoU 为 94.4%，整体平移 ±2 km 都会下降，说明没有系统偏移。
-  2. **冻土类别无标注**：栅格只有 0/1。探查阶段用 DEM 判别：类别 1 平均海拔 4,979 m，类别 0 为 4,658 m，判定 1 = 多年冻土；去掉 DEM 后脚本用水系沿线复核（类别 1 在河谷占比低于全区），方向一致。
-  3. **积雪统计全为 0**：最初的“积雪上的居民点 / 道路”在所有半径下都是 0。确认编码没读反、投影无偏后，从元数据发现这是震前一年同日（2025-10-22）的数据，积雪只在 30 km 外的高山上。0 是真实结果但没有信息量，改为统计“环内积雪面积”并画进累计曲线。
+  2. **冻土类别无标注**：栅格只有 0/1。探查阶段用 DEM 判别：类别 1 平均海拔 4,979 m，类别 0 为 4,658 m，判定 1 = 多年冻土；去掉 DEM 后，脚本用水系沿线复核（类别 1 在河谷的占比低于全区），方向一致。
+  3. **积雪统计全为 0**：最初设计的“积雪上的居民点 / 道路”在所有半径下都是 0。确认编码没读反、投影无偏后，从元数据发现这是震前一年同日（2025-10-22）的数据，积雪只在 30 km 外的高山上。0 是真实结果但没有信息量，改为统计“环内积雪面积”并画进累计曲线。
 
 ## 5. 提交前 10 项制图规范自查
 - [x] **1. 国家版图严格合规（红线项）**：局部区域专题图，不涉及国界，无境外边界与在线底图
